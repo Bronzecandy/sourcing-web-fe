@@ -48,7 +48,9 @@ export default function DeepResearchList() {
               <tr>
                 <th className="px-4 py-3 font-medium">Game</th>
                 <th className="px-4 py-3 font-medium">{t("Kết luận", "Verdict")}</th>
-                <th className="px-4 py-3 font-medium text-right">Market score</th>
+                <th className="px-4 py-3 font-medium text-right">{t("Điểm tổng", "Overall")}</th>
+                <th className="px-4 py-3 font-medium text-right">Market</th>
+                <th className="px-4 py-3 font-medium text-right">Research</th>
                 <th className="px-4 py-3 font-medium">{t("Trạng thái", "Status")}</th>
                 <th className="px-4 py-3 font-medium">{t("Người chạy", "By")}</th>
                 <th className="px-4 py-3 font-medium">{t("Thời gian", "When")}</th>
@@ -74,7 +76,9 @@ export default function DeepResearchList() {
                       "—"
                     )}
                   </td>
-                  <td className={cn("px-4 py-2.5 text-right font-semibold", scoreTone(r.marketScore))}>{r.marketScore?.toFixed(0) ?? "—"}</td>
+                  <td className={cn("px-4 py-2.5 text-right font-bold", scoreTone(r.overallScore))}>{r.overallScore?.toFixed(0) ?? "—"}</td>
+                  <td className={cn("px-4 py-2.5 text-right", scoreTone(r.marketScore))}>{r.marketScore?.toFixed(0) ?? "—"}</td>
+                  <td className={cn("px-4 py-2.5 text-right", scoreTone(r.researchScore))}>{r.researchScore?.toFixed(0) ?? "—"}</td>
                   <td className="px-4 py-2.5 text-muted-foreground">{runStatusLabel(r.status, t)}</td>
                   <td className="px-4 py-2.5 text-muted-foreground">{r.createdByName ?? "—"}</td>
                   <td className="px-4 py-2.5 text-muted-foreground">{timeAgo(r.createdAt, t)}</td>

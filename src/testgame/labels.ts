@@ -72,6 +72,18 @@ export const AI_VERDICT_CLASS: Record<"approve" | "review" | "reject", string> =
   reject: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
+export const SURVEY_QUALITY_LABEL: Record<"ok" | "suspicious" | "low_effort", string> = {
+  ok: "Survey ổn",
+  suspicious: "Survey có điểm nghi vấn",
+  low_effort: "Nghi nộp ẩu",
+};
+
+export const SURVEY_QUALITY_CLASS: Record<"ok" | "suspicious" | "low_effort", string> = {
+  ok: AI_VERDICT_CLASS.approve,
+  suspicious: AI_VERDICT_CLASS.review,
+  low_effort: AI_VERDICT_CLASS.reject,
+};
+
 export const DECISION_LABEL: Record<Decision, string> = {
   drop: "Drop",
   monitor: "Monitor",

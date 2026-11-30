@@ -165,8 +165,44 @@ export interface EvidenceReview {
   duplicates: EvidenceDuplicate[];
   summary: string;
   research: { brief: string; sources: string[]; grounded: boolean } | null;
+  /** Không có ở bài chấm trước khi có kiểm tra chất lượng survey. */
+  survey?: SurveyQuality | null;
   model: string;
   at: string;
+}
+
+export type SuggestionSource = "radar" | "potential" | "ai" | "deep_research";
+
+export interface GameSuggestion {
+  appId: number;
+  title: string;
+  titleEn: string | null;
+  iconUrl: string | null;
+  score: number;
+  sources: SuggestionSource[];
+  /** `history` = đã test trước đây (trừ điểm). `href` là đường dẫn nội bộ. */
+  reasons: Array<{ source: SuggestionSource | "history"; label: string; points: number; href: string | null }>;
+  note: string | null;
+  previousTests: number;
+}
+
+export interface GameSuggestionList {
+  generatedAt: string;
+  radarDate: string | null;
+  potentialDate: string | null;
+  items: GameSuggestion[];
+}
+
+export interface SurveyQuality {
+  quality: "ok" | "suspicious" | "low_effort";
+  activeSeconds: number | null;
+  wallSeconds: number | null;
+  expectedSeconds: number;
+  answered: number;
+  checks: EvidenceCheck[];
+  flags: Array<{ question: string; note: string }>;
+  summary: string;
+  model: string | null;
 }
 
 export interface AssignmentMail {
@@ -594,6 +630,8 @@ export interface TesterSurveyForm {
   answers: Answers;
   /** Lần lưu câu trả lời gần nhất trên hệ thống (nháp hoặc nộp). */
   answersUpdatedAt: string | null;
+  /** Số giây làm survey đã ghi nhận trên hệ thống — FE đếm tiếp từ đây. */
+  activeSeconds: number;
   evidence: TestFileDto[];
   footage: TestFileDto[];
   evidenceMax: number;

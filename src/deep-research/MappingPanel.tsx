@@ -82,8 +82,8 @@ export function MappingPanel({
           <p className="text-xs text-muted-foreground mt-0.5">
             {needsMapping
               ? t(
-                  "Chưa tự ghép được game này. Chọn đúng game trên Sensor Tower (hoặc đánh dấu không có) để chạy tiếp phân tích.",
-                  "This game could not be mapped automatically. Pick the matching Sensor Tower game (or mark it as not listed) to continue.",
+                  "Chưa tự ghép được game này. Chọn đúng game trên Sensor Tower (hoặc đánh dấu không có) để thêm số liệu thị trường vào phân tích.",
+                  "This game could not be mapped automatically. Pick the matching Sensor Tower game (or mark it as not listed) to add market data to the analysis.",
                 )
               : t("Mapping dùng chung cho mọi người; đổi xong hãy chạy lại Deep Research để cập nhật báo cáo.", "Mappings are shared; re-run Deep Research after changing one.")}
           </p>

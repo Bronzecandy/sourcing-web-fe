@@ -8,7 +8,7 @@ import { useUiCopy } from "@/lib/use-ui-copy";
 import { continueDeepResearch, fetchAppOverview, fetchRun, startDeepResearch } from "./api";
 import { runStatusLabel, timeAgo, VERDICT_STYLE, verdictLabel } from "./format";
 import { MappingPanel } from "./MappingPanel";
-import { Card, MarketSection, StageProgress, SteamSection, SummarySection, TapTapSection, WebSection } from "./ReportSections";
+import { Card, MarketSection, ScoresSection, StageProgress, SteamSection, SummarySection, TapTapSection, WebSection } from "./ReportSections";
 import type { AppOverview, MappingDto, RunContext, RunDto, RunStatus } from "./types";
 
 const ACTIVE: RunStatus[] = ["queued", "running"];
@@ -111,6 +111,9 @@ export default function DeepResearchPage() {
   const mapping = o.mapping;
   const busy = Boolean(status && ACTIVE.includes(status));
   const needsMapping = status === "needs_mapping";
+  const researchFocus = status === "done" && !r?.market && mapping.st.status !== "none";
+  const stPicked = mapping.st.status === "auto" || mapping.st.status === "confirmed";
+  const pickSt = researchFocus && !stPicked && Boolean(r?.candidates);
 
   return (
     <div className="space-y-6">
@@ -167,8 +170,8 @@ export default function DeepResearchPage() {
         <Card title={t("Chưa có lần chạy nào", "No runs yet")}>
           <p className="text-sm text-muted-foreground leading-relaxed">
             {t(
-              "Deep Research ghép game với Sensor Tower / Steam (tự động hoặc bạn chọn), đọc xu hướng doanh thu, DAU, lượt tải và so với các game cùng subgenre theo pattern của genre, tìm báo cáo tài chính và bài báo về game cùng NPT/NPH bằng web search có nguồn, rồi AI tổng hợp kết luận. Mỗi lần chạy mất khoảng 1–3 phút và được lưu lại cho mọi người xem.",
-              "Deep Research maps the game to Sensor Tower / Steam (automatically or with your pick), reads revenue, DAU and download trends against same-subgenre games using the genre pattern, finds financial reports and articles about the game and its developer/publisher via sourced web search, then has the AI synthesise an assessment. A run takes about 1–3 minutes and is saved for everyone.",
+              "Deep Research ghép game với Sensor Tower / Steam (tự động hoặc bạn chọn), đọc xu hướng doanh thu, DAU, lượt tải và so với các game cùng subgenre theo pattern của genre, tìm số liệu doanh thu, bảng xếp hạng, đặt trước và báo cáo tài chính của game cùng NPT/NPH bằng web search có nguồn, chấm điểm research và điểm tổng, rồi AI tổng hợp kết luận. Game không có trên Sensor Tower vẫn chạy được, khi đó điểm tổng dựa chủ yếu vào research online. Mỗi lần chạy mất khoảng 1–3 phút và được lưu lại cho mọi người xem.",
+              "Deep Research maps the game to Sensor Tower / Steam (automatically or with your pick), reads revenue, DAU and download trends against same-subgenre games using the genre pattern, finds revenue, chart, pre-registration and financial-report figures for the game and its developer/publisher via sourced web search, scores the research and an overall score, then has the AI synthesise an assessment. Games not on Sensor Tower still run, with the overall score relying mostly on online research. A run takes about 1–3 minutes and is saved for everyone.",
             )}
           </p>
         </Card>
@@ -218,7 +221,29 @@ export default function DeepResearchPage() {
         </div>
       )}
 
-      <MappingPanel appId={appId} mapping={mapping} candidates={r?.candidates ?? null} needsMapping={needsMapping} onSaved={onMappingSaved} t={t} />
+      {researchFocus && !busy && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-500/40 bg-sky-50 px-4 py-3 text-sm dark:bg-sky-950/40">
+          <span>
+            {stPicked
+              ? t(
+                  `Đã ghép Sensor Tower: ${mapping.st.ref?.name ?? "?"}. Lần chạy này chưa có số liệu thị trường — chạy lại để đưa vào điểm tổng.`,
+                  `Mapped to Sensor Tower: ${mapping.st.ref?.name ?? "?"}. This run has no market data — run again to include it in the overall score.`,
+                )
+              : t(
+                  "Lần chạy này chưa ghép được Sensor Tower nên điểm tổng dựa chủ yếu vào research online. Nếu game có trên Sensor Tower, chọn ở mục mapping bên dưới rồi chạy lại.",
+                  "This run has no Sensor Tower match, so the overall score relies mostly on online research. If the game is on Sensor Tower, pick it in the mapping section below and run again.",
+                )}
+          </span>
+          {stPicked && (
+            <button type="button" className={cn(btnPrimary, "px-4 py-2")} disabled={start.isPending} onClick={() => start.mutate()}>
+              {start.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              {t("Chạy lại có số liệu ST", "Re-run with ST data")}
+            </button>
+          )}
+        </div>
+      )}
+
+      <MappingPanel appId={appId} mapping={mapping} candidates={r?.candidates ?? null} needsMapping={needsMapping || pickSt} onSaved={onMappingSaved} t={t} />
 
       {r && <RunReport run={r} lang={lang} t={t} />}
     </div>
@@ -228,6 +253,7 @@ export default function DeepResearchPage() {
 function RunReport({ run, lang, t }: { run: RunDto; lang: "vi" | "en"; t: (vi: string, en: string) => string }) {
   return (
     <>
+      {run.scores && <ScoresSection run={run} scores={run.scores} lang={lang} t={t} />}
       {run.summary && <SummarySection run={run} summary={run.summary} lang={lang} t={t} />}
       {run.taptap && <TapTapSection taptap={run.taptap} t={t} />}
       {run.market && <MarketSection market={run.market} lang={lang} t={t} />}

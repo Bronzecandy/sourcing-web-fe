@@ -154,6 +154,14 @@ export interface SteamReport {
 
 export type FindingCategory = "performance" | "launch" | "reception" | "company_financial" | "company_news" | "risk";
 
+export type MetricKind = "revenue" | "downloads" | "players" | "preregistration" | "ranking" | "financial" | "other";
+
+export interface FindingMetric {
+  kind: MetricKind;
+  value: string;
+  period: string | null;
+}
+
 export interface WebFinding {
   id: string;
   subject: "game" | "company";
@@ -162,6 +170,7 @@ export interface WebFinding {
   date: string;
   url: string;
   sentiment: "positive" | "neutral" | "negative";
+  metric?: FindingMetric | null;
 }
 
 export interface WebReport {
@@ -169,6 +178,36 @@ export interface WebReport {
   queries: string[];
   findings: WebFinding[];
   errors: string[];
+  chinesePass?: boolean;
+}
+
+export type ResearchCriterionKey = "revenue" | "players" | "rankings" | "publisher";
+
+export interface ResearchCriterion {
+  key: ResearchCriterionKey;
+  label: string;
+  weight: number;
+  score: number | null;
+  refs: string[];
+  note: string;
+}
+
+export interface ResearchScore {
+  score: number | null;
+  confidence: "high" | "medium" | "low";
+  coverage: number;
+  criteria: ResearchCriterion[];
+  summary: string;
+  model: string | null;
+}
+
+export interface RunScores {
+  mode: "market" | "research_focus";
+  overall: number | null;
+  weights: Partial<Record<"market" | "steam" | "research", number>>;
+  parts: { market: number | null; steam: number | null; research: number | null };
+  research: ResearchScore | null;
+  note: string | null;
 }
 
 export type Verdict = "strong" | "promising" | "watch" | "weak" | "insufficient";
@@ -238,6 +277,8 @@ export interface RunListItem {
   status: RunStatus;
   verdict: Verdict | null;
   marketScore: number | null;
+  researchScore: number | null;
+  overallScore: number | null;
   createdByName: string | null;
   createdAt: string;
   finishedAt: string | null;
@@ -256,6 +297,7 @@ export interface RunDto extends RunListItem {
   steam: SteamReport | null;
   web: WebReport | null;
   summary: SynthesisDto | null;
+  scores: RunScores | null;
 }
 
 export interface AppOverview {
@@ -281,7 +323,15 @@ export interface MarketSummaryItem {
     revenueMoM: number | null;
     dauMoM: number | null;
   } | null;
-  latestRun: { id: string; status: RunStatus; verdict: Verdict | null; marketScore: number | null; finishedAt: string | null } | null;
+  latestRun: {
+    id: string;
+    status: RunStatus;
+    verdict: Verdict | null;
+    marketScore: number | null;
+    researchScore: number | null;
+    overallScore: number | null;
+    finishedAt: string | null;
+  } | null;
 }
 
 export interface MarketSummary {

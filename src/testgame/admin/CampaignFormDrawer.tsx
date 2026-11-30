@@ -12,6 +12,7 @@ import { TesterApiError } from "@/tester/api";
 import { testGameAdminApi } from "../api";
 import { CAMPAIGN_STATUS_LABEL, viDate } from "../labels";
 import type { CampaignDetail, CampaignInput, CampaignOption, TestGameMeta } from "../types";
+import GameSuggestions from "./GameSuggestions";
 
 type Draft = {
   gameName: string;
@@ -473,6 +474,8 @@ export default function CampaignFormDrawer({
               )}
             </div>
           )}
+
+          {!campaign && !from && <GameSuggestions pickedAppId={pickedId} onPick={pickGame} />}
 
           <Section title="Thông tin game">
             <div className="space-y-1 text-sm sm:col-span-2">

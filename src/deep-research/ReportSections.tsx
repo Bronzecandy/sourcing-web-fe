@@ -11,12 +11,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, Check, CircleDashed, ExternalLink, HelpCircle, Lightbulb, Loader2, Minus, ShieldAlert, Sparkles, X } from "lucide-react";
+import { AlertTriangle, Check, CircleDashed, ExternalLink, Gauge, HelpCircle, Lightbulb, Loader2, Minus, ShieldAlert, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   categoryLabel,
   compact,
   domainOf,
+  metricKindLabel,
   metricValue,
   monthLabel,
   scoreTone,
@@ -26,7 +27,19 @@ import {
   VERDICT_STYLE,
   verdictLabel,
 } from "./format";
-import type { Country, MarketReport, MetricScore, RunDto, StageState, SteamReport, SynthesisDto, SynthesisItem, TapTapSnapshot, WebReport } from "./types";
+import type {
+  Country,
+  MarketReport,
+  MetricScore,
+  RunDto,
+  RunScores,
+  StageState,
+  SteamReport,
+  SynthesisDto,
+  SynthesisItem,
+  TapTapSnapshot,
+  WebReport,
+} from "./types";
 
 type T = (vi: string, en: string) => string;
 
@@ -155,6 +168,84 @@ function ItemList({ items, icon, label }: { items: SynthesisItem[]; icon: ReactN
         </li>
       ))}
     </ul>
+  );
+}
+
+const CONFIDENCE_LABEL: Record<string, [string, string]> = { high: ["cao", "high"], medium: ["trung bình", "medium"], low: ["thấp", "low"] };
+
+export function ScoresSection({ run, scores, lang, t }: { run: RunDto; scores: RunScores; lang: "vi" | "en"; t: T }) {
+  const label = useRefLabel(run, lang);
+  const research = scores.research;
+  const parts: Array<{ key: "market" | "steam" | "research"; name: string }> = [
+    { key: "market", name: "Market (Sensor Tower)" },
+    { key: "research", name: t("Research online", "Online research") },
+    { key: "steam", name: "Steam" },
+  ];
+  const conf = (c: string) => CONFIDENCE_LABEL[c]?.[lang === "vi" ? 0 : 1] ?? c;
+  return (
+    <Card
+      title={
+        <>
+          <Gauge className="h-5 w-5 text-primary" /> {t("Điểm Deep Research", "Deep Research score")}
+        </>
+      }
+      right={
+        <span className={cn("rounded border px-2 py-0.5 text-xs font-medium", scores.mode === "market" ? "border-border text-muted-foreground" : "border-sky-500/40 text-sky-700 dark:text-sky-300")}>
+          {scores.mode === "market" ? t("Có số liệu Sensor Tower", "With Sensor Tower data") : t("Trọng tâm research online", "Research-focused")}
+        </span>
+      }
+    >
+      <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
+        <div className="flex flex-col items-center justify-center rounded-xl bg-muted/40 px-8 py-4 text-center">
+          <div className={cn("text-5xl font-bold leading-none", scoreTone(scores.overall))}>{scores.overall == null ? "—" : scores.overall.toFixed(0)}</div>
+          <div className="mt-2 text-xs uppercase text-muted-foreground">{t("Điểm tổng / 100", "Overall / 100")}</div>
+        </div>
+        <div className="space-y-2">
+          {parts.map((p) => {
+            const w = scores.weights[p.key];
+            return (
+              <div key={p.key} className={cn("flex items-center justify-between gap-3 text-sm", w == null && "text-muted-foreground")}>
+                <span className="w-44 shrink-0">{p.name}</span>
+                <Bar100 value={scores.parts[p.key]} />
+                <span className="w-24 text-right text-xs">{w != null ? `${t("trọng số", "weight")} ${Math.round(w * 100)}%` : t("không tính", "not used")}</span>
+              </div>
+            );
+          })}
+          {scores.note && <p className="pt-1 text-xs text-muted-foreground">{scores.note}</p>}
+        </div>
+      </div>
+
+      {research && (
+        <div className="mt-5 border-t border-border pt-4">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">
+              {t("Điểm research", "Research score")}: <span className={scoreTone(research.score)}>{research.score == null ? "—" : research.score.toFixed(0)}</span>
+            </h3>
+            <span className="text-xs text-muted-foreground">
+              {t("Độ tin cậy", "Confidence")} {conf(research.confidence)} · {t("phủ", "coverage")} {Math.round(research.coverage * 100)}% {t("trọng số", "of weight")}
+            </span>
+          </div>
+          <table className="w-full text-sm">
+            <tbody className="divide-y divide-border">
+              {research.criteria.map((c) => (
+                <tr key={c.key} className={cn(c.score == null && "text-muted-foreground")}>
+                  <td className="py-1.5 pr-3 align-top whitespace-nowrap">{c.label}</td>
+                  <td className="py-1.5 pr-3 align-top">
+                    <Bar100 value={c.score} />
+                  </td>
+                  <td className="py-1.5 pr-3 align-top text-xs whitespace-nowrap">{Math.round(c.weight * 100)}%</td>
+                  <td className="py-1.5 align-top text-xs leading-relaxed">
+                    {c.score == null ? t("Không có số liệu có nguồn", "No sourced figures") : c.note}
+                    <RefChips refs={c.refs} label={label} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {research.summary && <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{research.summary}</p>}
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -537,8 +628,55 @@ export function WebSection({ web, t }: { web: WebReport; t: T }) {
     ["game", t("Về game", "About the game")],
     ["company", t("Về NPT / NPH", "About the developer / publisher")],
   ];
+  const figures = web.findings.filter((f) => f.metric);
   return (
-    <Card title={t("Báo cáo & bài báo (web search)", "Reports & articles (web search)")} right={<span className="text-xs text-muted-foreground">{web.findings.length} finding</span>}>
+    <Card
+      title={t("Số liệu & báo cáo (web search)", "Figures & reports (web search)")}
+      right={
+        <span className="text-xs text-muted-foreground">
+          {web.findings.length} finding · {figures.length} {t("có số liệu", "with figures")}
+          {web.chinesePass && ` · ${t("có lượt tìm tiếng Trung", "incl. Chinese-language pass")}`}
+        </span>
+      }
+    >
+      {figures.length > 0 && (
+        <div className="mb-6 overflow-x-auto">
+          <h3 className="mb-2 text-sm font-semibold">{t("Bảng số liệu", "Figures")}</h3>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] uppercase text-muted-foreground">
+                <th className="py-1.5 pr-3 font-medium">{t("Loại", "Kind")}</th>
+                <th className="py-1.5 pr-3 font-medium">{t("Số liệu", "Figure")}</th>
+                <th className="py-1.5 pr-3 font-medium">{t("Kỳ", "Period")}</th>
+                <th className="py-1.5 pr-3 font-medium">{t("Nội dung", "Claim")}</th>
+                <th className="py-1.5 font-medium">{t("Nguồn", "Source")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {figures.map((f) => (
+                <tr key={f.id}>
+                  <td className="py-1.5 pr-3 align-top whitespace-nowrap text-xs">
+                    {metricKindLabel(f.metric!.kind, t)}
+                    {f.subject === "company" && <span className="ml-1 text-muted-foreground">· NPH</span>}
+                  </td>
+                  <td className="py-1.5 pr-3 align-top font-semibold whitespace-nowrap">{f.metric!.value}</td>
+                  <td className="py-1.5 pr-3 align-top text-xs text-muted-foreground whitespace-nowrap">{f.metric!.period ?? "—"}</td>
+                  <td className="py-1.5 pr-3 align-top text-xs leading-relaxed">{f.claim}</td>
+                  <td className="py-1.5 align-top text-xs whitespace-nowrap">
+                    <a href={`#finding-${f.id}`} className="mr-1 rounded bg-primary/10 px-1 font-semibold text-primary hover:underline">
+                      {f.id}
+                    </a>
+                    <a href={f.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-muted-foreground hover:text-foreground hover:underline">
+                      {domainOf(f.url)} <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <div className="text-muted-foreground">{f.date}</div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         {groups.map(([subject, title]) => {
           const list = web.findings.filter((f) => f.subject === subject);
@@ -554,6 +692,7 @@ export function WebSection({ web, t }: { web: WebReport; t: T }) {
                       <span className={cn("h-2 w-2 rounded-full", SENTIMENT_DOT[f.sentiment])} />
                       <span>{f.date}</span>
                       <span className="rounded bg-muted px-1">{categoryLabel(f.category, t)}</span>
+                      {f.metric && <span className="rounded bg-sky-500/10 px-1 font-semibold text-sky-700 dark:text-sky-300">{f.metric.value}</span>}
                       <a href={f.url} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-0.5 hover:text-foreground hover:underline">
                         {domainOf(f.url)} <ExternalLink className="h-3 w-3" />
                       </a>

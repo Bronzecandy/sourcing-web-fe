@@ -9,6 +9,7 @@ import type {
   CampaignOption,
   CampaignSummary,
   EmailPreview,
+  GameSuggestionList,
   MailLogEntry,
   MailPreview,
   MailTemplate,
@@ -86,6 +87,8 @@ export const testGameAdminApi = {
   campaigns: (query: { q?: string; status?: string; genre?: string } = {}) =>
     unwrap<CampaignSummary[]>(api.get(`${A}/campaigns`, { params: query })),
   campaignOptions: (q: string) => unwrap<CampaignOption[]>(api.get(`${A}/campaign-options`, { params: { q } })),
+  gameSuggestions: (refresh = false) =>
+    unwrap<GameSuggestionList>(api.get(`${A}/game-suggestions`, { params: refresh ? { refresh: "1" } : {} })),
   campaign: (id: string) => unwrap<CampaignDetail>(api.get(`${A}/campaigns/${id}`)),
   createCampaign: (body: CampaignInput) => unwrap<CampaignDetail>(api.post(`${A}/campaigns`, body)),
   updateCampaign: (id: string, body: CampaignInput) => unwrap<CampaignDetail>(api.patch(`${A}/campaigns/${id}`, body)),
@@ -196,8 +199,8 @@ export const testGameApi = {
     unwrap<TesterTestGame>(api.post(`/testgame/tests/${id}/respond`, body)),
   survey: (id: string) => unwrap<TesterSurveyForm>(api.get(`/testgame/tests/${id}/survey`)),
   /** `submit: false` = lưu nháp. Nộp thiếu: TesterApiError.issues. */
-  saveSurvey: (id: string, answers: Answers, submit: boolean) =>
-    unwrap<TesterSurveyForm>(api.post(`/testgame/tests/${id}/survey`, { answers, submit })),
+  saveSurvey: (id: string, answers: Answers, submit: boolean, activeSeconds?: number) =>
+    unwrap<TesterSurveyForm>(api.post(`/testgame/tests/${id}/survey`, { answers, submit, activeSeconds })),
   uploadFile: (id: string, kind: "evidence" | "footage", file: File, onProgress?: (pct: number) => void) =>
     upload<TestFileDto>(`/testgame/tests/${id}/files?kind=${kind}`, file, onProgress),
   deleteFile: (fileId: string) => unwrap<{ deleted: boolean }>(api.delete(`/testgame/files/${fileId}`)),

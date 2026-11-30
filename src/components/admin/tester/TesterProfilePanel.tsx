@@ -5,6 +5,7 @@ import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
 import { btnGhost } from "@/lib/button-classes";
 import { testerApi } from "@/tester/api";
+import { testScoreBreakdown } from "@/tester/types";
 import { testGameAdminApi } from "@/testgame/api";
 import { ASSIGNMENT_STATUS_LABEL, CAMPAIGN_STATUS_LABEL, REVIEW_STATUS_LABEL, TESTER_TYPE_LABEL } from "@/testgame/labels";
 import type { AssignmentStatus, CampaignStatus, ReviewStatus } from "@/testgame/types";
@@ -155,8 +156,11 @@ export default function TesterProfilePanel({ userId }: { userId: string }) {
                   </div>
                   <span className="w-10 text-right font-bold tabular-nums">{s.finalScore}</span>
                 </div>
+                {testScoreBreakdown(s) && <p className="mt-1.5 text-xs font-medium text-primary">{testScoreBreakdown(s)}</p>}
                 <p className="mt-1.5 text-xs text-muted-foreground">
-                  {s.source === "sheet" ? (
+                  {s.source === "test" ? (
+                    "Chưa khai trong khảo sát — điểm chỉ từ game test đã duyệt"
+                  ) : s.source === "sheet" ? (
                     "Điểm nhập từ sheet cũ (bấm Chấm lại điểm để có chi tiết volume/rank)"
                   ) : (
                     <>

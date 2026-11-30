@@ -1,4 +1,4 @@
-import type { FindingCategory, MapStatus, MetricScore, RunStatus, StageKey, Verdict } from "./types";
+import type { FindingCategory, MapStatus, MetricKind, MetricScore, RunStatus, StageKey, Verdict } from "./types";
 
 type T = (vi: string, en: string) => string;
 
@@ -100,7 +100,7 @@ export function stageLabel(k: StageKey, t: T): string {
     case "steam":
       return t("Số liệu Steam", "Steam metrics");
     case "web":
-      return t("Báo cáo & bài báo (web)", "Reports & articles (web)");
+      return t("Số liệu & báo cáo (web)", "Figures & reports (web)");
     default:
       return t("Tổng hợp đánh giá", "Synthesis");
   }
@@ -152,6 +152,25 @@ export function categoryLabel(c: FindingCategory, t: T): string {
       return t("Tin công ty", "Company news");
     default:
       return t("Rủi ro", "Risk");
+  }
+}
+
+export function metricKindLabel(k: MetricKind, t: T): string {
+  switch (k) {
+    case "revenue":
+      return t("Doanh thu", "Revenue");
+    case "downloads":
+      return t("Lượt tải", "Downloads");
+    case "players":
+      return t("Người chơi", "Players");
+    case "preregistration":
+      return t("Đặt trước", "Pre-registrations");
+    case "ranking":
+      return t("Xếp hạng", "Ranking");
+    case "financial":
+      return t("Tài chính", "Financials");
+    default:
+      return t("Khác", "Other");
   }
 }
 

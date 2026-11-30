@@ -45,6 +45,22 @@ export interface TesterGenreScore {
   matches: number;
   anchorGame: string | null;
   bestRank: string | null;
+  /** ai | sheet | test (chỉ có điểm từ game test) */
+  source: string;
+  surveyScore: number;
+  testHours: number;
+  testCount: number;
+  testSecondaryCount: number;
+  testBonus: number;
+}
+
+/** "Khảo sát 40 + Test 10 (2 game, 18 giờ)" — null khi dòng game chưa có game test đã duyệt. */
+export function testScoreBreakdown(s: TesterGenreScore): string | null {
+  const games = s.testCount + s.testSecondaryCount;
+  if (games === 0) return null;
+  const hours = Math.round(s.testHours * 10) / 10;
+  const detail = [`${games} game${s.testSecondaryCount ? ` (${s.testSecondaryCount} dòng phụ)` : ""}`, `${hours} giờ`].join(", ");
+  return `Khảo sát ${s.surveyScore} + Test ${Math.max(0, s.finalScore - s.surveyScore)} (${detail})`;
 }
 
 export interface TesterStats {
@@ -144,7 +160,7 @@ export interface RedeemTier {
   usedThisMonth: number;
   lockedReason: string | null;
   /** `options` > 1 phần tử = tester chọn 1 phương án khi đổi. */
-  items: Array<{ index: number; game: string; reward: string; options: string[]; pic: string }>;
+  items: Array<{ index: number; game: string; reward: string; options: string[] }>;
 }
 
 export interface TesterBenefits {
@@ -215,7 +231,7 @@ export interface AdminTesterRow {
 
 export interface AdminTesterDetail extends AdminTesterRow {
   answers: SurveyAnswers | null;
-  genreScores: Array<TesterGenreScore & { rawText: string; source: string; matchedGames: string[] }>;
+  genreScores: Array<TesterGenreScore & { rawText: string; matchedGames: string[] }>;
   assignments: TesterTest[];
   redemptions: BenefitRedemption[];
 }

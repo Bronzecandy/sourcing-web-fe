@@ -34,7 +34,31 @@ import {
 } from "./utils";
 
 const AUTO_SAVE_MS = 60_000;
+const IDLE_MS = 60_000;
 const EVIDENCE_ISSUE = "Ảnh bằng chứng: cần ít nhất 1 ảnh có UID và level / tiến trình";
+const ACTIVITY_EVENTS = ["keydown", "pointerdown", "input", "scroll", "wheel", "touchstart"] as const;
+
+/** Đếm giây làm survey: tab đang hiện và có thao tác trong 60 giây gần nhất. Cộng tiếp từ số đã lưu trên hệ thống. */
+function useActiveSeconds(base: number, enabled: boolean): () => number {
+  const total = useRef(base);
+  const lastInput = useRef(0);
+  useEffect(() => {
+    if (!enabled) return;
+    lastInput.current = Date.now();
+    const mark = () => {
+      lastInput.current = Date.now();
+    };
+    for (const e of ACTIVITY_EVENTS) window.addEventListener(e, mark, { passive: true, capture: true });
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && Date.now() - lastInput.current < IDLE_MS) total.current += 1;
+    }, 1000);
+    return () => {
+      for (const e of ACTIVITY_EVENTS) window.removeEventListener(e, mark, { capture: true });
+      window.clearInterval(timer);
+    };
+  }, [enabled]);
+  return () => total.current;
+}
 
 export default function TesterTestSurvey() {
   const { id = "" } = useParams<{ id: string }>();
@@ -150,6 +174,7 @@ function SurveyEditor({ id, form }: { id: string; form: TesterSurveyForm }) {
   const [serverError, setServerError] = useState<{ message: string; issues: string[] } | null>(null);
   const [done, setDone] = useState(false);
   const version = useRef(0);
+  const activeSeconds = useActiveSeconds(form.activeSeconds ?? 0, editable);
 
   const patchForm = (fn: (f: TesterSurveyForm) => TesterSurveyForm) =>
     queryClient.setQueryData<TesterSurveyForm>(surveyKey, (old) => (old ? fn(old) : old));
@@ -183,7 +208,7 @@ function SurveyEditor({ id, form }: { id: string; form: TesterSurveyForm }) {
 
   const saveDraft = useMutation({
     mutationFn: (v: { answers: Answers; version: number; auto: boolean }) =>
-      testGameApi.saveSurvey(id, toPayload(questions, v.answers), false),
+      testGameApi.saveSurvey(id, toPayload(questions, v.answers), false, activeSeconds()),
     onSuccess: (next, v) => {
       queryClient.setQueryData(surveyKey, next);
       setSavedAt(Date.now());
@@ -202,7 +227,7 @@ function SurveyEditor({ id, form }: { id: string; form: TesterSurveyForm }) {
   });
 
   const submit = useMutation({
-    mutationFn: (v: { answers: Answers; version: number }) => testGameApi.saveSurvey(id, toPayload(questions, v.answers), true),
+    mutationFn: (v: { answers: Answers; version: number }) => testGameApi.saveSurvey(id, toPayload(questions, v.answers), true, activeSeconds()),
     onSuccess: (next, v) => {
       queryClient.setQueryData(surveyKey, next);
       if (v.version === version.current) {

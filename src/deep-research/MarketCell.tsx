@@ -56,9 +56,18 @@ export function MarketCell({
           <span className="text-muted-foreground/70">{t("Chưa ghép", "Unmapped")}</span>
         )}
         {run?.verdict && (
-          <span className={cn("mt-1 inline-flex rounded border px-1.5 py-0 text-[10px] font-semibold", VERDICT_STYLE[run.verdict])}>
+          <span
+            className={cn("mt-1 inline-flex rounded border px-1.5 py-0 text-[10px] font-semibold", VERDICT_STYLE[run.verdict])}
+            title={[
+              run.overallScore != null && `${t("Điểm tổng", "Overall")} ${run.overallScore.toFixed(0)}`,
+              run.marketScore != null && `Market ${run.marketScore.toFixed(0)}`,
+              run.researchScore != null && `Research ${run.researchScore.toFixed(0)}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          >
             {verdictLabel(run.verdict, t)}
-            {run.marketScore != null && ` · ${run.marketScore.toFixed(0)}`}
+            {(run.overallScore ?? run.marketScore) != null && ` · ${(run.overallScore ?? run.marketScore)!.toFixed(0)}`}
           </span>
         )}
       </div>

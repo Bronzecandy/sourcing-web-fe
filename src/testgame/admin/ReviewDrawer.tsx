@@ -12,9 +12,20 @@ import {
   ASSIGNMENT_STATUS_LABEL,
   REVIEW_STATUS_CLASS,
   REVIEW_STATUS_LABEL,
+  SURVEY_QUALITY_CLASS,
+  SURVEY_QUALITY_LABEL,
   viDateTime,
 } from "../labels";
-import type { AnswerValue, CampaignAssignment, CampaignDetail, EvidenceDuplicate, EvidenceReview, TemplateQuestion } from "../types";
+import type {
+  AnswerValue,
+  CampaignAssignment,
+  CampaignDetail,
+  EvidenceCheck,
+  EvidenceDuplicate,
+  EvidenceReview,
+  SurveyQuality,
+  TemplateQuestion,
+} from "../types";
 
 const DUP_KIND: Record<EvidenceDuplicate["kind"], string> = { exact: "Trùng hệt tệp", identical: "Giống hệt ảnh", similar: "Ảnh tương tự" };
 const DUP_SCOPE: Record<EvidenceDuplicate["scope"], string> = {
@@ -40,13 +51,74 @@ function CheckIcon({ status }: { status: "pass" | "warn" | "fail" }) {
   return <XCircle className="h-4 w-4 shrink-0 text-rose-600" />;
 }
 
+function CheckList({ checks }: { checks: EvidenceCheck[] }) {
+  return (
+    <ul className="space-y-1.5">
+      {checks.map((c) => (
+        <li key={c.key} className="flex gap-2 text-sm">
+          <CheckIcon status={c.status} />
+          <span>
+            <span className="font-medium">{c.label}</span>
+            {c.note && <span className="text-muted-foreground"> — {c.note}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function duration(sec: number | null): string {
+  if (sec == null) return "—";
+  if (sec < 90) return `${Math.round(sec)} giây`;
+  if (sec < 5400) return `${Math.round(sec / 60)} phút`;
+  return `${Math.round((sec / 3600) * 10) / 10} giờ`;
+}
+
+function SurveyPanel({ s }: { s: SurveyQuality }) {
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Chất lượng survey</p>
+        <span className={cn("rounded-full border px-2 py-0.5 text-xs font-semibold", SURVEY_QUALITY_CLASS[s.quality])}>{SURVEY_QUALITY_LABEL[s.quality]}</span>
+      </div>
+      <dl className="grid grid-cols-3 gap-2 text-xs">
+        {[
+          ["Thời gian làm", duration(s.activeSeconds)],
+          ["Mở form → nộp", duration(s.wallSeconds)],
+          ["Tối thiểu ước tính", `${duration(s.expectedSeconds)} · ${s.answered} câu`],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded-lg bg-background px-2.5 py-2">
+            <dt className="text-muted-foreground">{k}</dt>
+            <dd className="mt-0.5 font-medium">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {s.summary && <p className="text-sm">{s.summary}</p>}
+      <CheckList checks={s.checks} />
+      {s.flags.length > 0 && (
+        <div>
+          <p className="text-xs font-medium text-muted-foreground">Điểm nghi vấn</p>
+          <ul className="mt-1 space-y-1 text-sm">
+            {s.flags.map((f, i) => (
+              <li key={i} className="flex gap-2">
+                <span className="shrink-0 rounded bg-amber-100 px-1.5 text-xs font-semibold leading-5 text-amber-900">{f.question}</span>
+                <span>{f.note}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AiPanel({ a, onRerun, rerunning }: { a: CampaignAssignment; onRerun: () => void; rerunning: boolean }) {
   const r = a.aiReview;
   if (a.aiStatus === "queued" || a.aiStatus === "running") {
     return (
       <div className="flex items-center gap-2 rounded-xl border border-border bg-muted/30 p-4 text-sm">
         <Loader2 className="h-4 w-4 animate-spin text-primary" />
-        AI đang kiểm tra ảnh bằng chứng (so trùng ảnh, đọc UID / level, đối chiếu tiến độ với số giờ)…
+        AI đang kiểm tra ảnh bằng chứng (so trùng ảnh, đọc UID / level, đối chiếu tiến độ với số giờ) và chất lượng survey…
       </div>
     );
   }
@@ -61,13 +133,14 @@ function AiPanel({ a, onRerun, rerunning }: { a: CampaignAssignment; onRerun: ()
       </div>
     );
   }
+  const evidenceChecks = r.checks.filter((c) => !c.key.startsWith("survey_"));
   return (
     <div className="space-y-3 rounded-xl border border-border p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold", AI_VERDICT_CLASS[r.verdict])}>
           <ShieldCheck className="h-3.5 w-3.5" /> {AI_VERDICT_LABEL[r.verdict]}
         </span>
-        <span className="text-xs text-muted-foreground">Độ tin cậy {Math.round(r.confidence * 100)}%</span>
+        <span className="text-xs text-muted-foreground">Độ tin cậy {Math.round(r.confidence <= 1 ? r.confidence * 100 : r.confidence)}%</span>
         <button type="button" disabled={rerunning} onClick={onRerun} className={cn(btnGhost, "ml-auto px-2.5 py-1 text-xs")}>
           <RefreshCw className={cn("h-3.5 w-3.5", rerunning && "animate-spin")} /> Chạy lại
         </button>
@@ -86,19 +159,8 @@ function AiPanel({ a, onRerun, rerunning }: { a: CampaignAssignment; onRerun: ()
           </div>
         ))}
       </dl>
-      {r.checks.length > 0 && (
-        <ul className="space-y-1.5">
-          {r.checks.map((c) => (
-            <li key={c.key} className="flex gap-2 text-sm">
-              <CheckIcon status={c.status} />
-              <span>
-                <span className="font-medium">{c.label}</span>
-                {c.note && <span className="text-muted-foreground"> — {c.note}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {evidenceChecks.length > 0 && <CheckList checks={evidenceChecks} />}
+      {r.survey && <SurveyPanel s={r.survey} />}
       {r.duplicates.length > 0 && (
         <div className="space-y-2 rounded-lg border border-rose-200 bg-rose-50/50 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-rose-800">Ảnh trùng</p>

@@ -255,11 +255,6 @@ function TierCard({
                 {GAME_NAMES[it.game] ?? it.game}
               </p>
               <p className="mt-0.5 text-sm">{rewardText(it.reward)}</p>
-              {it.pic && (
-                <p className={cn("mt-1 text-xs", dark ? "text-white/55" : "text-brand-navy/50")}>
-                  PIC: {it.pic.replace(/\n/g, ", ")}
-                </p>
-              )}
             </div>
             <button
               type="button"

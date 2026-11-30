@@ -25,13 +25,15 @@ import {
   AI_VERDICT_LABEL,
   ASSIGNMENT_STATUS_CLASS,
   ASSIGNMENT_STATUS_LABEL,
+  SURVEY_QUALITY_CLASS,
+  SURVEY_QUALITY_LABEL,
   MAIL_LABEL,
   REVIEW_STATUS_CLASS,
   REVIEW_STATUS_LABEL,
   TESTER_TYPE_LABEL,
   viDateTime,
 } from "../labels";
-import type { CampaignAssignment, CampaignDetail, EmailPreview, EvidenceReview } from "../types";
+import type { CampaignAssignment, CampaignDetail, EmailPreview, EvidenceReview, SurveyQuality } from "../types";
 import ReviewDrawer from "./ReviewDrawer";
 
 type Group = "all" | "review" | "waiting" | "testing" | "approved" | "out";
@@ -47,6 +49,10 @@ const GROUPS: Array<{ key: Group; label: string; match: (a: CampaignAssignment) 
 
 function verdictOf(a: CampaignAssignment): EvidenceReview["verdict"] | null {
   return a.aiReview && "verdict" in a.aiReview ? a.aiReview.verdict : null;
+}
+
+function surveyQualityOf(a: CampaignAssignment): SurveyQuality["quality"] | null {
+  return a.aiReview && "verdict" in a.aiReview ? (a.aiReview.survey?.quality ?? null) : null;
 }
 
 function AddEmails({ campaign, onDone }: { campaign: CampaignDetail; onDone: (c: CampaignDetail) => void }) {
@@ -590,7 +596,14 @@ export default function TesterTab({ campaign, onChanged }: { campaign: CampaignD
                             <Loader2 className="h-3 w-3 animate-spin" /> Đang kiểm tra
                           </span>
                         ) : verdict ? (
-                          <span className={cn("inline-flex rounded-full border px-2 py-0.5 font-medium", AI_VERDICT_CLASS[verdict])}>{AI_VERDICT_LABEL[verdict]}</span>
+                          <span className="inline-flex flex-wrap items-center gap-1">
+                            <span className={cn("inline-flex rounded-full border px-2 py-0.5 font-medium", AI_VERDICT_CLASS[verdict])}>{AI_VERDICT_LABEL[verdict]}</span>
+                            {surveyQualityOf(a) && surveyQualityOf(a) !== "ok" && (
+                              <span className={cn("inline-flex rounded-full border px-2 py-0.5 font-medium", SURVEY_QUALITY_CLASS[surveyQualityOf(a)!])}>
+                                {SURVEY_QUALITY_LABEL[surveyQualityOf(a)!]}
+                              </span>
+                            )}
+                          </span>
                         ) : a.aiStatus === "failed" ? (
                           <span className="text-destructive">Lỗi AI</span>
                         ) : (

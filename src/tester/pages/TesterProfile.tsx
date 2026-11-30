@@ -5,7 +5,7 @@ import { ArrowRight, ClipboardList, Gamepad2, Gift, Loader2, PencilLine, Timer, 
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { testerApi } from "../api";
-import type { TesterGenreScore, TesterMe } from "../types";
+import { testScoreBreakdown, type TesterGenreScore, type TesterMe } from "../types";
 import { STEPS } from "../survey-logic";
 import PageHero, { PageBody } from "../components/PageHero";
 import Reveal from "../components/Reveal";
@@ -207,7 +207,7 @@ function ProfileDetail({ data }: { data: TesterMe }) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-[#f5f4ff] text-left text-xs uppercase tracking-wide text-brand-navy/60">
-                  {["Dòng game", "Điểm", "Volume", "Rank", "Game chính", "Rank cao nhất"].map((h) => (
+                  {["Dòng game", "Điểm", "Từ game test", "Volume", "Rank", "Game chính", "Rank cao nhất"].map((h) => (
                     <th key={h} className="px-5 py-3 font-semibold">
                       {h}
                     </th>
@@ -221,6 +221,7 @@ function ProfileDetail({ data }: { data: TesterMe }) {
                     <td className="px-5 py-3">
                       <span className="tp-display text-lg font-extrabold text-brand-violet tabular-nums">{s.finalScore}</span>
                     </td>
+                    <td className="px-5 py-3 text-xs text-brand-navy/70">{testScoreBreakdown(s) ?? "—"}</td>
                     <td className="px-5 py-3 tabular-nums">
                       {s.volumeScore === 0 && !s.hours && !s.matches ? (
                         "—"
@@ -264,7 +265,10 @@ function ScoreChart({ scores }: { scores: TesterGenreScore[] }) {
           <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e4e3fb" />
           <XAxis type="number" domain={[0, 100]} tick={{ fill: "#09026b99", fontSize: 12 }} />
           <YAxis type="category" dataKey="label" width={130} tick={{ fill: "#09026b", fontSize: 12 }} />
-          <Tooltip formatter={(v) => [v, "Điểm"]} cursor={{ fill: "#cbcefc33" }} />
+          <Tooltip
+            formatter={(v, _name, item) => [testScoreBreakdown(item.payload as TesterGenreScore) ? `${v} · ${testScoreBreakdown(item.payload as TesterGenreScore)}` : v, "Điểm"]}
+            cursor={{ fill: "#cbcefc33" }}
+          />
           <Bar dataKey="finalScore" radius={[0, 8, 8, 0]} barSize={18}>
             {scores.map((s) => (
               <Cell key={s.genre} fill={scoreColor(s.finalScore)} />
