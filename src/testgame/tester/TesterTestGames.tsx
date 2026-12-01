@@ -87,9 +87,11 @@ function TestCard({ t, delay }: { t: TesterTestGame; delay: number }) {
   const deadline =
     t.nextAction.key === "respond"
       ? { label: "Hạn phản hồi", date: t.responseDeadline }
-      : (t.nextAction.key === "survey" || t.nextAction.key === "resubmit") && c.endDate
-        ? { label: "Hạn nộp", date: c.endDate }
-        : null;
+      : t.nextAction.key === "testing" && t.surveyOpensOn
+        ? { label: "Questionnaire mở", date: t.surveyOpensOn }
+        : (t.nextAction.key === "survey" || t.nextAction.key === "resubmit") && c.endDate
+          ? { label: "Hạn nộp", date: c.endDate }
+          : null;
 
   return (
     <Reveal delay={delay} className="flex flex-col rounded-[1.5rem] border border-brand-navy/10 bg-[#fbfaff] p-5">

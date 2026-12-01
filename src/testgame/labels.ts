@@ -101,6 +101,7 @@ export const MAIL_LABEL: Record<string, string> = {
   M2: "Nhắc phản hồi",
   M3: "Xác nhận + hướng dẫn",
   M4: "Bắt đầu test",
+  M8: "Mở questionnaire",
   M5: "Nhắc còn 2 ngày",
   M6: "Nhắc ngày cuối",
   M7: "Kết thúc",

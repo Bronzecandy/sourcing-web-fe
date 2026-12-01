@@ -225,6 +225,8 @@ export interface CampaignAssignment {
   invitedAt: string | null;
   respondedAt: string | null;
   submittedAt: string | null;
+  /** Chỉ có khi tester đã xác nhận / đang test. */
+  surveyOpensOn: string | null;
   workloadHours: number;
   customHours: boolean;
   completed: boolean;
@@ -578,13 +580,30 @@ export interface TesterTestGame {
   canRespond: boolean;
   surveyOpen: boolean;
   surveyEditable: boolean;
+  /** Ngày tester bắt đầu test (ngày bắt đầu đợt, hoặc ngày xác nhận nếu vào muộn). */
+  testStartOn: string | null;
+  /** Questionnaire mở từ ngày test cuối theo lịch người tạo nhập, không muộn hơn hạn test. */
+  surveyOpensOn: string | null;
   reviewStatus: ReviewStatus | null;
   reviewNote: string | null;
   completed: boolean;
   hours: number;
   whitelistInfo: string | null;
   nextAction: {
-    key: "cancelled" | "respond" | "declined" | "expired" | "wait_start" | "survey" | "closed" | "approved" | "resubmit" | "rejected" | "reviewing" | "none";
+    key:
+      | "cancelled"
+      | "respond"
+      | "declined"
+      | "expired"
+      | "wait_start"
+      | "testing"
+      | "survey"
+      | "closed"
+      | "approved"
+      | "resubmit"
+      | "rejected"
+      | "reviewing"
+      | "none";
     label: string;
   };
   evidenceCount: number;

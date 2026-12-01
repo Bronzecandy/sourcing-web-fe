@@ -637,7 +637,7 @@ export default function CampaignFormDrawer({
                     <Field label="Số giờ / ngày" required>
                       <input className={input} type="number" min={0} step={0.5} value={draft.hoursPerDay} onChange={(e) => set("hoursPerDay", e.target.value)} />
                     </Field>
-                    <Field label="Số ngày" required>
+                    <Field label="Số ngày" required hint="Questionnaire mở từ ngày test thứ N của mỗi tester (không muộn hơn hạn test)">
                       <input className={input} type="number" min={1} step={1} value={draft.testDays} onChange={(e) => set("testDays", e.target.value)} />
                     </Field>
                   </>
@@ -678,7 +678,7 @@ export default function CampaignFormDrawer({
                 <Field label="Ngày bắt đầu test" required hint="Mốc gửi M4">
                   <input className={input} type="date" value={draft.startDate} onChange={(e) => set("startDate", e.target.value)} />
                 </Field>
-                <Field label="Hạn test" required hint="Cũng là hạn nộp questionnaire; mốc M5, M6, M7">
+                <Field label="Hạn test" required hint="Cũng là hạn nộp questionnaire; mốc M5, M6, M7. Questionnaire mở từ ngày test cuối của tester">
                   <input className={input} type="date" value={draft.endDate} onChange={(e) => setEndDate(e.target.value)} />
                 </Field>
                 <Field label="Hạn nộp report" required hint="Admin chốt report trước ngày này; quá hạn sẽ được đánh dấu">

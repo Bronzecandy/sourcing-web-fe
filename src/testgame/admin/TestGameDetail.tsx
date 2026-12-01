@@ -175,7 +175,7 @@ function NextStep({ c, onTab, onEdit, onInitiate, onFinish, onReopen }: {
       action = btn("Duyệt bài", () => onTab("testers"));
     } else if (c.status === "testing") {
       title = `Đang test — ${n.submitted}/${n.active + n.submitted} tester đã nộp`;
-      body = `Hạn test ${viDate(c.endDate)}. Hệ thống nhắc trước hạn (M5) và ngày cuối (M6).`;
+      body = `Hạn test ${viDate(c.endDate)}. Questionnaire mở từ ngày test cuối của từng tester (M8); hệ thống nhắc trước hạn (M5) và ngày cuối (M6).`;
     } else {
       title = "Tổng hợp report và chốt quyết định";
       body = `Hạn report ${viDate(c.reportDeadline)}${c.overdue ? " — đã quá hạn" : ""}. Chạy AI tổng hợp, chỉnh nội dung rồi Chốt report.`;

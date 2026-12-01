@@ -10,7 +10,7 @@ import { testGameAdminApi } from "../api";
 import { MAIL_LABEL, viDate, viDateTime } from "../labels";
 import type { CampaignAssignment, CampaignDetail, MailStatus } from "../types";
 
-const CODES = ["M1", "M2", "M3", "M4", "M5", "M6", "M7"];
+const CODES = ["M1", "M2", "M3", "M4", "M8", "M5", "M6", "M7"];
 const MAIL_STATUS_TEXT: Record<MailStatus, string> = { sent: "Đã gửi", queued: "Đang chờ bot gửi, giao lúc", failed: "Lỗi" };
 
 export default function MailTab({ campaign, onChanged }: { campaign: CampaignDetail; onChanged: (c: CampaignDetail) => void }) {
@@ -136,7 +136,7 @@ export default function MailTab({ campaign, onChanged }: { campaign: CampaignDet
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          Lịch tự động chạy mỗi ngày theo giờ cấu hình: M2 nhắc người chưa phản hồi, M4 ngày bắt đầu, M5 trước hạn, M6 ngày cuối cho người chưa nộp, M7 sau hạn. Mỗi mốc chỉ gửi một lần;
+          Lịch tự động chạy mỗi ngày theo giờ cấu hình: M2 nhắc người chưa phản hồi, M4 ngày bắt đầu, M8 ngày mở questionnaire (ngày test cuối của tester), M5 trước hạn, M6 ngày cuối cho người chưa nộp, M7 sau hạn. Mỗi mốc chỉ gửi một lần;
           mail lỗi tự thử lại tối đa 3 lần.{" "}
           <Link to="/admin/test-settings" className="text-primary hover:underline">
             Sửa mẫu mail

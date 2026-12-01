@@ -31,8 +31,10 @@ import {
   REVIEW_STATUS_CLASS,
   REVIEW_STATUS_LABEL,
   TESTER_TYPE_LABEL,
+  viDate,
   viDateTime,
 } from "../labels";
+import { todayIct } from "../tester/utils";
 import type { CampaignAssignment, CampaignDetail, EmailPreview, EvidenceReview, SurveyQuality } from "../types";
 import ReviewDrawer from "./ReviewDrawer";
 
@@ -268,7 +270,7 @@ function RowMenu({ a, campaign, onChanged }: { a: CampaignAssignment; campaign: 
     }
   };
 
-  const resendCodes = a.status === "added" ? [] : a.status === "invited" || a.status === "no_response" ? ["M1", "M2"] : ["M1", "M3", "M4", "M5", "M6", "M7"];
+  const resendCodes = a.status === "added" ? [] : a.status === "invited" || a.status === "no_response" ? ["M1", "M2"] : ["M1", "M3", "M4", "M8", "M5", "M6", "M7"];
   const item = "flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted";
 
   return (
@@ -557,6 +559,7 @@ export default function TesterTab({ campaign, onChanged }: { campaign: CampaignD
                       <td className="px-3 py-2.5 text-xs">
                         <span className={cn("rounded-full px-2 py-0.5 font-medium", ASSIGNMENT_STATUS_CLASS[a.status])}>{ASSIGNMENT_STATUS_LABEL[a.status]}</span>
                         <p className="mt-1 text-muted-foreground">{a.respondedAt ? `Phản hồi ${viDateTime(a.respondedAt)}` : a.invitedAt ? `Mời ${viDateTime(a.invitedAt)}` : ""}</p>
+                        {a.surveyOpensOn && a.surveyOpensOn > todayIct() && <p className="text-muted-foreground">Questionnaire mở {viDate(a.surveyOpensOn)}</p>}
                         {failedMail.length > 0 && (
                           <p className="text-destructive" title={failedMail.map((m) => `${m.code}: ${m.error}`).join("\n")}>
                             Mail lỗi: {failedMail.map((m) => m.code).join(", ")}

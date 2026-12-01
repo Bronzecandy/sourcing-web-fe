@@ -32,7 +32,7 @@ import { testFileUrl, testGameApi } from "../api";
 import { formatBytes, viDate, viDateTime } from "../labels";
 import type { TesterTestGame as TestGame } from "../types";
 import { Chip, CopyButton, GameIcon, LoadError, ReviewResult, RichText, RoundBadge, StatusPill } from "./ui";
-import { countdownText, dateRange, daysUntil, errorText, fieldClass, isJoined, retryLoad, surveyPath, viDay } from "./utils";
+import { countdownText, dateRange, daysUntil, errorText, fieldClass, isJoined, retryLoad, surveyOpenReason, surveyPath, viDay } from "./utils";
 
 export default function TesterTestGame() {
   const { id = "" } = useParams<{ id: string }>();
@@ -242,6 +242,29 @@ function StatusSection({ t }: { t: TestGame }) {
           </Link>
         </section>
       );
+    case "testing": {
+      const reason = surveyOpenReason(t);
+      return (
+        <section className="rounded-[1.75rem] bg-brand-navy p-6 text-white sm:p-7">
+          <p className="text-xs font-semibold uppercase tracking-wide text-brand-yellow">Đang trong thời gian test</p>
+          <h2 className="tp-display mt-1 text-2xl font-bold sm:text-3xl">Chơi đủ {t.hours} giờ theo lịch test</h2>
+          <p className="mt-2 text-sm text-white/75">
+            Questionnaire mở từ <b className="text-white">{viDate(t.surveyOpensOn)}</b>
+            {reason ? ` (${reason})` : ""}
+            {t.surveyOpensOn ? `, ${countdownText(t.surveyOpensOn)}` : ""}. Chơi xong buổi cuối là bạn làm được ngay
+            {c.endDate ? (
+              <>
+                ; hạn nộp <b className="text-white">{viDate(c.endDate)}</b>
+              </>
+            ) : null}
+            .
+          </p>
+          <p className="mt-2 text-sm text-white/75">
+            Trong lúc chơi, nhớ chụp màn hình có UID và level / tiến trình nhân vật — khi nộp cần 1–3 ảnh để xác nhận số giờ test.
+          </p>
+        </section>
+      );
+    }
     case "resubmit":
     case "rejected":
     case "reviewing":
@@ -259,7 +282,10 @@ function StatusSection({ t }: { t: TestGame }) {
           ) : (
             "Team sẽ báo ngày bắt đầu test qua email. "
           )}
-          Questionnaire mở khi đợt test bắt đầu — trong lúc chờ, bạn có thể cài game theo hướng dẫn bên dưới.
+          {t.surveyOpensOn && t.surveyOpensOn !== c.startDate
+            ? `Questionnaire mở từ ngày ${viDate(t.surveyOpensOn)}${surveyOpenReason(t) ? ` (${surveyOpenReason(t)})` : ""}`
+            : "Questionnaire mở khi đợt test bắt đầu"}{" "}
+          — trong lúc chờ, bạn có thể cài game theo hướng dẫn bên dưới.
         </Notice>
       );
     }
@@ -495,6 +521,9 @@ function timelineSteps(t: TestGame): Array<{ label: string; detail: string; stat
   const joined = isJoined(t);
   const submitted = t.status === "submitted";
   const refused = t.status === "declined" || t.nextAction.key === "expired";
+  const due = c.endDate ? viDate(c.endDate) : null;
+  const opens = joined && t.surveyOpensOn && t.surveyOpensOn !== t.testStartOn ? viDate(t.surveyOpensOn) : null;
+  const dueDetail = opens ? `Mở ${opens}${due ? ` · nộp trước ${due}` : ""}` : due ? `Nộp trước ${due}` : "—";
   return [
     { label: "Mời", detail: viDay(t.invitedAt), state: "done" },
     {
@@ -510,13 +539,13 @@ function timelineSteps(t: TestGame): Array<{ label: string; detail: string; stat
     },
     {
       label: "Bắt đầu",
-      detail: viDate(c.startDate),
+      detail: viDate(t.testStartOn ?? c.startDate),
       state: t.status === "in_test" || submitted ? "done" : t.status === "confirmed" ? "current" : "todo",
     },
     {
       label: "Hạn test",
-      detail: t.submittedAt ? `Đã nộp ${viDay(t.submittedAt)}` : c.endDate ? `Nộp trước ${viDate(c.endDate)}` : "—",
-      state: submitted ? "done" : t.status === "in_test" ? (t.surveyOpen ? "current" : "error") : "todo",
+      detail: t.submittedAt ? `Đã nộp ${viDay(t.submittedAt)}` : dueDetail,
+      state: submitted ? "done" : t.status === "in_test" ? (t.surveyOpen || t.nextAction.key === "testing" ? "current" : "error") : "todo",
     },
     {
       label: "Duyệt",

@@ -14,6 +14,7 @@ export const ACTION_TONE: Record<ActionKey, Tone> = {
   survey: "todo",
   resubmit: "danger",
   wait_start: "progress",
+  testing: "progress",
   reviewing: "progress",
   approved: "success",
   rejected: "danger",
@@ -94,6 +95,20 @@ export function viDay(iso: string | null | undefined): string {
 
 export function viTime(ms: number): string {
   return new Date(ms).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+}
+
+/** Vì sao questionnaire mở muộn hơn ngày bắt đầu — khớp `surveyOpensOn` ở BE; null = mở ngay ngày bắt đầu. */
+export function surveyOpenReason(t: TesterTestGame): string | null {
+  const c = t.campaign;
+  const opens = t.surveyOpensOn;
+  const start = t.testStartOn;
+  if (!opens || !start || opens <= start) return null;
+  if (c.focusedAt) return "ngày test tập trung";
+  const day = Math.round((Date.parse(opens) - Date.parse(start)) / 86_400_000) + 1;
+  if (c.testDays && day === c.testDays) {
+    return `ngày test thứ ${c.testDays} của bạn (${c.hoursPerDay ? `${c.hoursPerDay} giờ/ngày × ` : ""}${c.testDays} ngày)`;
+  }
+  return opens === c.endDate ? "hạn test" : null;
 }
 
 export function dateRange(start: string | null, end: string | null): string {

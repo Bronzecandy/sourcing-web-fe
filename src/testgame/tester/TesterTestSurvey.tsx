@@ -27,6 +27,7 @@ import {
   isVisible,
   readDraft,
   retryLoad,
+  surveyOpenReason,
   testPath,
   toPayload,
   viTime,
@@ -116,14 +117,21 @@ export default function TesterTestSurvey() {
 }
 
 function ClosedNotice({ t, locked }: { t: TesterTestGame; locked: boolean }) {
+  const reason = surveyOpenReason(t);
+  const opens = t.surveyOpensOn ?? t.campaign.startDate;
   const { title, text } = locked
     ? { title: "Questionnaire đã đóng", text: "Report của đợt test đã chốt — không nhận bài nữa." }
-    : t.status === "confirmed"
+    : t.nextAction.key === "testing"
       ? {
           title: "Questionnaire chưa mở",
-          text: `Questionnaire mở khi đợt test bắt đầu${t.campaign.startDate ? ` ngày ${viDate(t.campaign.startDate)}` : ""}. Trong lúc chờ, hãy cài game theo hướng dẫn.`,
+          text: `Questionnaire mở từ ngày ${viDate(opens)}${reason ? ` (${reason})` : ""} — chơi xong buổi cuối là bạn làm được ngay${t.campaign.endDate ? `, hạn nộp ${viDate(t.campaign.endDate)}` : ""}.`,
         }
-      : t.canRespond
+      : t.status === "confirmed"
+        ? {
+            title: "Questionnaire chưa mở",
+            text: `${opens ? `Questionnaire mở từ ngày ${viDate(opens)}${reason ? ` (${reason})` : ""}` : "Questionnaire mở khi đợt test bắt đầu"}. Trong lúc chờ, hãy cài game theo hướng dẫn.`,
+          }
+        : t.canRespond
         ? { title: "Bạn chưa xác nhận tham gia", text: "Xác nhận tham gia đợt test trước — questionnaire mở khi đợt test bắt đầu." }
         : t.nextAction.key === "closed"
           ? { title: "Đã đóng nhận bài", text: "Đợt test đã kết thúc nhận questionnaire." }

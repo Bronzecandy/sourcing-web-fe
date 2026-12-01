@@ -116,8 +116,10 @@ export function mailTiming(code: string, s: Pick<TestGameSettings, "remindAfterD
       return "Ngay khi tester xác nhận tham gia";
     case "M4":
       return "Ngày bắt đầu test";
+    case "M8":
+      return "Ngày questionnaire mở (ngày test cuối của tester), nếu muộn hơn ngày bắt đầu và trước khoảng nhắc M5";
     case "M5":
-      return `${s?.remindBeforeDays ?? 2} ngày trước hạn test, nếu chưa nộp`;
+      return `${s?.remindBeforeDays ?? 2} ngày trước hạn test, nếu chưa nộp và questionnaire đã mở`;
     case "M6":
       return "Ngày hạn test, nếu chưa nộp";
     case "M7":
